@@ -21,7 +21,8 @@ $handler = static function () use ($configurator): void {
 		->run();
 };
 
-$maxRequests = (int) ($_SERVER['MAX_REQUESTS'] ?? 0);
+// Tracy keeps references to services of every container, so restart the worker regularly to release memory (0 = never)
+$maxRequests = (int) ($_SERVER['MAX_REQUESTS'] ?? 500);
 for ($nbRequests = 0; !$maxRequests || $nbRequests < $maxRequests; ++$nbRequests) {
 	$keepRunning = \frankenphp_handle_request($handler);
 

@@ -2,29 +2,23 @@
 
 use App\Bootstrap;
 use Nette\Application\Application;
-use Nette\Http\RequestFactory;
 
 // Prevent worker script termination when a client connection is interrupted
 ignore_user_abort(true);
 
 require __DIR__ . '/../vendor/autoload.php';
 
-// Create container, but not initialize it yet.
-// Initialization will be done inside the loop, because of nette/http and sessions.
-$container = Bootstrap::boot()->createContainer(initialize: false);
+// Boot outside the loop, compiled container class is loaded only once
+$configurator = Bootstrap::boot();
 
-// Handler outside the loop for better performance (doing less work)
-$handler = static function () use ($container) {
-	// Called when a request is received,
-	// superglobals, php://input and the like are reset
-	$container->removeService('http.request');
-	$container->addService('http.request', $container->getByType(RequestFactory::class)->fromGlobals());
-
-	// Initialize container
-	$container->initialize();
-
-	// Run Nette app
-	$container->getByType(Application::class)->run();
+// Called when a request is received, superglobals, php://input and the like are reset.
+// Services such as request, response, session or application keep state of the request,
+// so each request needs its own container.
+$handler = static function () use ($configurator): void {
+	$configurator
+		->createContainer()
+		->getByType(Application::class)
+		->run();
 };
 
 $maxRequests = (int) ($_SERVER['MAX_REQUESTS'] ?? 0);

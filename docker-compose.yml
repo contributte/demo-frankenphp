@@ -21,4 +21,4 @@ services:
             NETTE_DEBUG: "true"
         volumes:
             - ./:/srv
-            - .docker/Caddyfile:/etc/caddy/Caddyfile
+            - .docker/Caddyfile:/etc/frankenphp/Caddyfile
